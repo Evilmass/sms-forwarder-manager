@@ -1,0 +1,74 @@
+# ===== VCS =====
+.git/
+.gitignore
+.dockerignore
+.gitattributes
+.github/
+
+# ===== 密钥 & 环境变量 =====
+.env
+.dev.env
+.env.example
+*.pem
+*.key
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+.tool-deps/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# ===== Node（构建阶段自行安装） =====
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+.vite/
+
+# ===== 运行时数据卷与日志 =====
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/
+backend/data/
+emqx-data/
+emqx-log/
+logs/
+*.log
+backend/*.log
+
+# ===== 文档、截图与测试（不参与镜像构建） =====
+*.md
+!backend/README.md
+docs/
+tests/
+backend/tests/
+frontend/tests/
+frontend/playwright.config.mjs
+
+# ===== IDE / AI 工具 / 操作系统 =====
+.vscode/
+.idea/
+.claude/
+.agents/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.zip
+*.tar.gz
+
+# ===== Compose & 运维脚本 =====
+docker-compose.yml
+docker-compose.*.yml
+update-docker.sh

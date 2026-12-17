@@ -1,0 +1,57 @@
+name: 问题反馈 (Bug Report)
+description: 报告管理端后端、前端界面、数据库升级或 Docker 部署问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先阅读 `README.md` 与 `docs/reliability.md`。
+        **重要提示**：切勿在 Issue 中粘贴真实 `.env` / `.dev.env`、`JWT_SECRET`、`COMMAND_TOKEN`、`NOTIFICATION_ENCRYPTION_KEY`、Webhook URL、手机号或短信验证码。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简明描述遇到的异常现象与预期行为
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy_mode
+    attributes:
+      label: 运行方式
+      options:
+        - Docker Compose (Linux / Synology)
+        - 本地开发环境 (Python 3.12 + Vite)
+        - 其他自定义部署
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / Commit / 设备型号
+      placeholder: "例如：main @ abc1234 / Air8000 002.000.002"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 配置 ...
+        2. 操作 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏后的后端日志 / 浏览器控制台报错
+      description: 请确认已移除或打码所有密码、Token、API Key、Webhook、手机号及短信正文
+      render: text
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: 提交前脱敏确认
+      options:
+        - label: 我已确认提交内容及日志中不包含真实密码、Token、Webhook、手机号、邮箱或短信验证码
+          required: true

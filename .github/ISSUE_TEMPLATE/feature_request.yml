@@ -1,0 +1,24 @@
+name: 功能建议 (Feature Request)
+description: 提出新能力、通知渠道或运维体验改进建议
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 使用场景与痛点
+      description: 说明希望解决的实际问题
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案
+      description: 描述期望的 API、界面交互或 MQTT 协议变更
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案或补充说明
+      description: 如有兼容性约束或参考文档可一并补充

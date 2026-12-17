@@ -1,0 +1,63 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+*.manifest
+*.spec
+.pytest_cache/
+.ruff_cache/
+
+# ===== 虚拟环境 =====
+.venv/
+.tool-deps/
+venv/
+env/
+
+# ===== Node / 前端 =====
+node_modules/
+frontend/dist/
+frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
+.vite/
+
+# ===== IDE & 编辑器 =====
+.vscode/
+.idea/
+.claude/
+*.swp
+*.swo
+*~
+
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ===== 密钥 & 环境变量 =====
+.env
+.dev.env
+*.pem
+*.key
+
+# ===== 数据库 & 运行时数据 =====
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/data/
+emqx-data/
+emqx-log/
+
+# ===== 日志 =====
+*.log
+backend/*.log
+logs/*
+!logs/.gitkeep
+
+# ===== 打包产物 =====
+*.zip
+data/*
+!data/.gitkeep

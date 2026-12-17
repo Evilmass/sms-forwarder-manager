@@ -1,0 +1,89 @@
+services:
+  emqx:
+    image: emqx/emqx:5.6.0
+    container_name: emqx
+    hostname: emqx
+    restart: unless-stopped
+    ports:
+      # 公网可直连 EMQX 明文 MQTT（2883）；宿主机 cloudflared 仍可通过 127.0.0.1:2883 转发
+      - "0.0.0.0:2883:1883"
+      # 新增：公网 MQTTS (TLS) 端口（若家宽封锁 8883，可改为如 "0.0.0.0:28883:8883"）
+      - "0.0.0.0:8883:8883"
+      # Dashboard 默认仅绑定本机 127.0.0.1；需要局域网/Tailscale 访问时在 .env 设置 EMQX_DASHBOARD_BIND=0.0.0.0 并配置防火墙
+      - "${EMQX_DASHBOARD_BIND:-127.0.0.1}:${EMQX_DASHBOARD_PORT}:18083"
+    environment:
+      - EMQX_NODE_NAME=emqx@node
+      - TZ=Asia/Shanghai
+      # 生产安全：开启用户名密码认证（Dashboard 和 MQTT 连接共用）
+      - EMQX_DASHBOARD__DEFAULT_USERNAME=${EMQX_ADMIN_USERNAME}
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=${EMQX_ADMIN_PASSWORD}
+        # Dashboard JWT Token 有效期（如 24h / 86400s）
+      - EMQX_DASHBOARD__TOKEN_EXPIRED_TIME=${EMQX_DASHBOARD__TOKEN_EXPIRED_TIME}
+      # 集群节点 Cookie，多节点部署须保持一致
+      - EMQX_NODE__COOKIE=${EMQX_NODE__COOKIE}
+      # MQTT 客户端认证：禁止匿名连接，强制用户名密码
+      - EMQX_ALLOW_ANONYMOUS=false
+      # MQTT 认证方式：使用内置数据库（可通过 Dashboard 或 API 管理用户）
+      - EMQX_AUTHENTICATION__1__MECHANISM=password_based
+      - EMQX_AUTHENTICATION__1__BACKEND=built_in_database
+      - EMQX_AUTHENTICATION__1__USER_ID_TYPE=username
+      # 开启 EMQX 8883 MQTTS 监听器（单向 TLS，客户端无需客户端证书）
+      - EMQX_LISTENERS__SSL__DEFAULT__BIND=0.0.0.0:8883
+      - EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__CERTFILE=/etc/emqx/certs/fullchain.pem
+      - EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__KEYFILE=/etc/emqx/certs/privkey.pem
+      - EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__VERIFY=verify_none
+      # 连接速率限制（防止暴力连接）
+      - EMQX_LIMITS__CONNECTION__MAX_CONN_RATE=100
+      - EMQX_LIMITS__CONNECTION__MAX_CONN_RATE_PER_CLIENT=10
+    volumes:
+      - ./data/emqx/data:/opt/emqx/data
+      - ./data/emqx/log:/opt/emqx/log
+      # TLS 证书目录（生产环境使用）
+      - ./emqx-certs:/etc/emqx/certs:ro
+    healthcheck:
+      test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
+      interval: 5s
+      timeout: 25s
+      retries: 5
+    networks:
+      - sms-cluster-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: sms-cluster-backend
+    restart: unless-stopped
+    depends_on:
+      - emqx
+    env_file:
+      - .env
+    environment:
+      # 其余配置（含 AUTH_PASSWORD bcrypt 哈希、JWT_SECRET、COMMAND_TOKEN、MQTT_PASSWORD、
+      # NOTIFICATION_ENCRYPTION_KEY、NOTIFY_* 等）直接通过 env_file 从 .env 原样注入，
+      # 避免 docker compose 对 ${VAR} 二次插值破坏 bcrypt 哈希中的 $ 符号。
+      MQTT_ENABLED: "true"
+      # 容器内后端仅通过 sms-cluster-net 接受 frontend(Nginx) 反向代理访问
+      TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-127.0.0.1,::1,172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - sms-cluster-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: sms-cluster-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "0.0.0.0:${FRONTEND_PORT}:80"
+    networks:
+      - sms-cluster-net
+
+networks:
+  sms-cluster-net:
+    driver: bridge
