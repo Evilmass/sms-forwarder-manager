@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from ipaddress import ip_address, ip_network
+from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address, ip_network
 from typing import Any
 
 from fastapi import HTTPException, Request
@@ -35,33 +35,82 @@ def token_response(
     return result
 
 
+def _normalize_ip(value: str) -> IPv4Address | IPv6Address | None:
+    try:
+        parsed = ip_address(value)
+    except ValueError:
+        return None
+    if isinstance(parsed, IPv6Address) and parsed.ipv4_mapped is not None:
+        return parsed.ipv4_mapped
+    return parsed
+
+
+def _parse_trusted_networks(
+    trusted_proxies: tuple[str, ...],
+) -> list[IPv4Network | IPv6Network]:
+    networks: list[IPv4Network | IPv6Network] = []
+    for entry in trusted_proxies:
+        try:
+            networks.append(ip_network(entry, strict=False))
+        except ValueError:
+            continue
+    return networks
+
+
+def _is_trusted_proxy_ip(
+    ip_obj: IPv4Address | IPv6Address,
+    trusted_networks: list[IPv4Network | IPv6Network],
+    use_loopback_default: bool,
+) -> bool:
+    if not use_loopback_default:
+        return any(ip_obj in network for network in trusted_networks)
+    return ip_obj.is_loopback
+
+
 def get_client_ip(
     request: Request, trusted_proxies: tuple[str, ...] = ()
 ) -> str:
     peer = request.client.host if request.client else "unknown"
-    trusted_proxy = False
-    try:
-        peer_ip = ip_address(peer)
-    except ValueError:
-        peer_ip = None
-    if peer_ip is not None:
-        if trusted_proxies:
-            for entry in trusted_proxies:
-                try:
-                    if peer_ip in ip_network(entry, strict=False):
-                        trusted_proxy = True
-                        break
-                except ValueError:
-                    continue
-        else:
-            trusted_proxy = peer_ip.is_loopback
-    if trusted_proxy:
-        real_ip = request.headers.get("X-Real-IP", "").strip()
-        if real_ip:
-            try:
-                return str(ip_address(real_ip))
-            except ValueError:
-                pass
+    peer_ip = _normalize_ip(peer)
+    if peer_ip is None:
+        return peer
+
+    use_loopback_default = not trusted_proxies
+    trusted_networks = _parse_trusted_networks(trusted_proxies)
+    if not _is_trusted_proxy_ip(peer_ip, trusted_networks, use_loopback_default):
+        return peer
+
+    if hasattr(request.headers, "getlist"):
+        xff_values = request.headers.getlist("X-Forwarded-For")
+    else:
+        raw_xff = request.headers.get("X-Forwarded-For", "")
+        xff_values = [raw_xff] if raw_xff else []
+
+    xff_hops = [
+        hop.strip()
+        for value in xff_values
+        for hop in value.split(",")
+        if hop.strip()
+    ]
+    if xff_hops:
+        resolved: str | None = None
+        for hop in reversed(xff_hops):
+            hop_ip = _normalize_ip(hop)
+            if hop_ip is None:
+                break
+            resolved = str(hop_ip)
+            if not _is_trusted_proxy_ip(
+                hop_ip, trusted_networks, use_loopback_default
+            ):
+                return resolved
+        if resolved is not None:
+            return resolved
+
+    real_ip = request.headers.get("X-Real-IP", "").strip()
+    if real_ip:
+        parsed_real = _normalize_ip(real_ip)
+        if parsed_real is not None:
+            return str(parsed_real)
     return peer
 
 

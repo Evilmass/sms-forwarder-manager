@@ -23,14 +23,14 @@ FastAPI
 
 ## 接入拓扑
 
-设备与后端接入 EMQX 有两条路径，均通过 MQTT TCP：
+设备与后端接入 EMQX 均通过纯 MQTT/MQTTS TCP：
 
 ```text
-路径 A（Cloudflare Tunnel）：设备 -> mqtt.example.com:443（CF 边缘）-> cloudflared -> 127.0.0.1:2883 -> EMQX 1883
-路径 B（公网直连）：      设备 -> 服务器公网IP:2883 -> EMQX 1883
+路径 A（公网推荐 MQTTS）：   设备 -> 服务器域名或IP:8883（TLS） -> EMQX 8883
+路径 B（Cloudflare Tunnel）：设备 -> mqtt.example.com:443（CF 边缘）-> cloudflared -> 127.0.0.1:2883（或 8883）-> EMQX
 ```
 
-限制：Cloudflare 对 TCP 隧道不做 TLS 终结；LuatOS 设备 `mqtt` 库只支持纯 MQTT/MQTTS，不支持 MQTT over WebSocket。2883 为明文入口，EMQX 认证始终强制（禁止匿名）。
+限制：Cloudflare 对 TCP 隧道不做 TLS 终结；LuatOS 设备 `mqtt` 库只支持纯 MQTT/MQTTS，不支持 MQTT over WebSocket。明文 `2883` 默认仅绑定宿主机 `127.0.0.1`，EMQX 认证始终强制（禁止匿名）。
 
 ## 数据范围
 

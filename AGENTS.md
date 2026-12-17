@@ -25,7 +25,7 @@
 - `frontend/` = Vue3 + ElementPlus SPA，独立通过 Nginx 提供。
 - `docker-compose.yml` = EMQX + 后端 + 前端三服务编排。
 - MQTT 主题约定：`{device_model}/{device_id}/up/{event}` / `{device_model}/{device_id}/down/command`，支持多设备型号集群接入。
-- EMQX 接入拓扑：`docker-compose.yml` 固定映射 `0.0.0.0:2883->1883`（公网直连、明文）与 Cloudflare Tunnel TCP 转发（443 -> 宿主机 cloudflared -> 127.0.0.1:2883）并存；Dashboard 默认绑定 `${EMQX_DASHBOARD_BIND:-127.0.0.1}:${EMQX_DASHBOARD_PORT}:18083`。CF 对 TCP 不做 TLS 终结，LuatOS 设备 `mqtt` 库不支持 MQTT over WebSocket。
+- EMQX 接入拓扑：`docker-compose.yml` 默认暴露 `0.0.0.0:8883->8883`（MQTTS TLS），明文 MQTT 默认仅绑定本机 `${EMQX_MQTT_BIND:-127.0.0.1}:2883->1883`（供本机开发与宿主机 cloudflared 隧道转发）；Dashboard 默认绑定 `${EMQX_DASHBOARD_BIND:-127.0.0.1}:${EMQX_DASHBOARD_PORT}:18083`。CF 对 TCP 不做 TLS 终结，LuatOS 设备 `mqtt` 库不支持 MQTT over WebSocket。
 - 修改后端后运行 `python -B -m pytest -p no:cacheprovider backend\tests` 验证。
 - 修改前端后运行 `npm run build`（在 `frontend/` 目录）验证构建无错误。
 - 核心流程修改同时运行前端 `npm.cmd test`，覆盖命令回执、超时和卸载清理。

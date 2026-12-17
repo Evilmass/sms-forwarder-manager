@@ -69,7 +69,7 @@ description: "构建或修改 SMS Cluster Manager 后端与前端管理系统。
 
 `docker-compose.yml` 定义三项服务：
 
-1. **emqx** — EMQX 5.6.0 MQTT Broker，宿主机端口映射为 `0.0.0.0:2883->1883`（MQTT 直连、明文）+ `${EMQX_DASHBOARD_BIND:-127.0.0.1}:${EMQX_DASHBOARD_PORT}->18083`（Dashboard 默认仅本机访问，需要局域网/Tailscale 访问时须在 `.env` 配置并用防火墙限制来源），内置数据库认证，禁止匿名连接，连接速率限制。
+1. **emqx** — EMQX 5.6.0 MQTT Broker，宿主机端口映射为 `0.0.0.0:8883->8883`（MQTTS TLS）+ `${EMQX_MQTT_BIND:-127.0.0.1}:2883->1883`（明文 MQTT 默认仅绑定本机，供本机开发与隧道转发；局域网/Tailscale 明文接入需在 `.env` 配置并用防火墙限制来源）+ `${EMQX_DASHBOARD_BIND:-127.0.0.1}:${EMQX_DASHBOARD_PORT}->18083`（Dashboard 默认仅本机访问），内置数据库认证，禁止匿名连接，连接速率限制。
 2. **backend** — FastAPI 后端（`backend/Dockerfile`），依赖 emqx，挂载 `./backend-data` 持久化 SQLite，HEALTHCHECK 到 `/health`。
 3. **frontend** — Nginx + Vue3 SPA（`frontend/Dockerfile`），依赖 backend，暴露 `FRONTEND_PORT` 端口，HEALTHCHECK 到 `/`。
 
@@ -77,7 +77,7 @@ description: "构建或修改 SMS Cluster Manager 后端与前端管理系统。
 
 接入约束：
 
-- 设备/后端两条接入路径：公网直连 `服务器公网IP:2883`（明文）与 Cloudflare Tunnel TCP 转发（域名 443 -> 宿主机 cloudflared -> 127.0.0.1:2883）。
+- 设备/后端接入路径：公网推荐 MQTTS 直连 `服务器域名或IP:8883`（TLS）；宿主机本机开发与 Cloudflare Tunnel TCP 转发可连 `127.0.0.1:2883`（或 `127.0.0.1:8883`）。明文 `2883` 默认不对公网开放。
 - Cloudflare Tunnel 对 TCP 不做 TLS 终结；LuatOS 设备 `mqtt` 库不支持 MQTT over WebSocket（仅纯 MQTT/MQTTS），不能走 CF 的 HTTP/WebSocket 入口。
 - 修改 `docker-compose.yml` 端口映射属于部署配置变更，需用户明确要求。
 

@@ -6,7 +6,7 @@
 
 - Python 3.12 虚拟环境（如 `venv` 或 Conda）；
 - Node.js 与 npm；
-- 一个设备和后端均可访问、已启用认证的 MQTT Broker；EMQX 提供 `公网IP:2883` 直连（明文）和 Cloudflare Tunnel TCP 转发两条接入路径，Cloudflare 对 TCP 不做 TLS 终结；
+- 一个设备和后端均可访问、已启用认证的 MQTT Broker；EMQX 默认提供公网 MQTTS `8883`（TLS）与本机回环明文 `127.0.0.1:2883`（供本地开发或 Cloudflare Tunnel TCP 转发；Cloudflare 对 TCP 不做 TLS 终结）；
 - 设备端 LuatOS `mqtt` 库不支持 MQTT over WebSocket，只能使用纯 MQTT/MQTTS；
 - PowerShell 命令默认从仓库根目录执行。
 

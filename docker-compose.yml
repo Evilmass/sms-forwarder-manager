@@ -5,9 +5,10 @@ services:
     hostname: emqx
     restart: unless-stopped
     ports:
-      # 公网可直连 EMQX 明文 MQTT（2883）；宿主机 cloudflared 仍可通过 127.0.0.1:2883 转发
-      - "0.0.0.0:2883:1883"
-      # 新增：公网 MQTTS (TLS) 端口（若家宽封锁 8883，可改为如 "0.0.0.0:28883:8883"）
+      # 明文 MQTT（2883）默认仅绑定本机 127.0.0.1（供本机开发与宿主机 cloudflared 隧道转发），不对公网开放
+      # 公网设备请使用下方 8883 MQTTS；如需局域网/Tailscale 明文接入，可在 .env 设置 EMQX_MQTT_BIND 并用防火墙限制来源
+      - "${EMQX_MQTT_BIND:-127.0.0.1}:2883:1883"
+      # 公网 MQTTS (TLS) 端口（若家宽封锁 8883，可改为如 "0.0.0.0:28883:8883"）
       - "0.0.0.0:8883:8883"
       # Dashboard 默认仅绑定本机 127.0.0.1；需要局域网/Tailscale 访问时在 .env 设置 EMQX_DASHBOARD_BIND=0.0.0.0 并配置防火墙
       - "${EMQX_DASHBOARD_BIND:-127.0.0.1}:${EMQX_DASHBOARD_PORT}:18083"

@@ -142,3 +142,52 @@ def test_login_rate_limit_ignores_spoofed_forwarded_for() -> None:
             )
             assert first.status_code == 401
             assert second.status_code == 429
+
+
+def test_login_rate_limit_isolates_visitors_behind_trusted_multihop_proxy() -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "auth-proxy.db"
+        settings = _settings(
+            path,
+            auth_enabled=True,
+            login_max_attempts=1,
+            login_window_seconds=60,
+            login_block_seconds=60,
+            trusted_proxy_ips=("172.16.0.0/12", "192.168.0.0/16"),
+        )
+        app = create_app(
+            settings=settings,
+            db=Database(path),
+            mqtt_service=FakeMqttService(enabled=False),
+        )
+        with TestClient(app, client=("172.18.0.3", 50000)) as client:
+            # 访客 A 输错密码被限流（即使外层反代被 Nginx 覆盖到 X-Real-IP）
+            a_first = client.post(
+                "/api/auth/login",
+                headers={
+                    "X-Real-IP": "192.168.1.2",
+                    "X-Forwarded-For": "198.51.100.10, 192.168.1.2",
+                },
+                json={"username": "admin", "password": "wrong"},
+            )
+            a_second = client.post(
+                "/api/auth/login",
+                headers={
+                    "X-Real-IP": "192.168.1.2",
+                    "X-Forwarded-For": "198.51.100.10, 192.168.1.2",
+                },
+                json={"username": "admin", "password": "wrong"},
+            )
+            # 访客 B 走同一外层反代（X-Real-IP 相同），不应受访客 A 封禁影响
+            b_login = client.post(
+                "/api/auth/login",
+                headers={
+                    "X-Real-IP": "192.168.1.2",
+                    "X-Forwarded-For": "203.0.113.20, 192.168.1.2",
+                },
+                json={"username": "admin", "password": "admin"},
+            )
+            assert a_first.status_code == 401
+            assert a_second.status_code == 429
+            assert b_login.status_code == 200
+            assert b_login.json()["ok"] is True
